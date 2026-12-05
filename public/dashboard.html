@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CallWell — Family Dashboard</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f6f4ef; color: #222; }
+  header { background: #14532d; color: #fff; padding: 16px 24px; }
+  header h1 { margin: 0; font-size: 22px; }
+  header p { margin: 4px 0 0; opacity: .85; font-size: 14px; }
+  main { max-width: 900px; margin: 0 auto; padding: 20px; }
+  .cards { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+  .card { background: #fff; border-radius: 10px; padding: 14px 18px; box-shadow: 0 1px 3px rgba(0,0,0,.08); min-width: 120px; }
+  .card b { font-size: 28px; display: block; }
+  .card span { color: #666; font-size: 13px; }
+  .alert { background: #fee2e2; border: 1px solid #fca5a5; border-radius: 10px; padding: 12px 16px; margin-bottom: 12px; }
+  .alert h3 { margin: 0 0 4px; color: #991b1b; }
+  section { background: #fff; border-radius: 10px; padding: 16px 18px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  section h2 { margin: 0 0 10px; font-size: 17px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eee; vertical-align: top; }
+  .muted { color: #888; font-size: 13px; }
+  footer { text-align: center; color: #888; font-size: 13px; padding: 20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>CallWell — Family Dashboard</h1>
+  <p>Daily voice check-ins for your loved one. CallWell is not an emergency service — for real emergencies, dial your local emergency number.</p>
+</header>
+<main>
+  <div class="cards" id="stats"></div>
+  <div id="alerts"></div>
+  <section>
+    <h2>Recent check-ins</h2>
+    <div id="checkins"><p class="muted">Loading…</p></div>
+  </section>
+  <section>
+    <h2>Callbacks booked</h2>
+    <div id="callbacks"><p class="muted">Loading…</p></div>
+  </section>
+</main>
+<footer>CallWell · Twilio Voice AI Hackathon — Track 1</footer>
+<script>
+async function load() {
+  const s = await (await fetch('/api/status')).json();
+  document.getElementById('stats').innerHTML =
+    `<div class="card"><b>${s.checkins}</b><span>check-ins</span></div>` +
+    `<div class="card"><b>${s.alerts}</b><span>alerts</span></div>` +
+    `<div class="card"><b>${s.profiles}</b><span>profiles</span></div>` +
+    `<div class="card"><b>${s.twilioConfigured ? 'Live' : 'No Twilio'}</b><span>phone line</span></div>`;
+  document.getElementById('alerts').innerHTML = (s.recentAlerts || []).map(a =>
+    `<div class="alert"><h3>⚠ Alert — ${new Date(a.at).toLocaleString()}</h3>` +
+    `<div>Caller: ${a.caller} · ${a.reason}</div>` +
+    `<div class="muted">SMS sent: ${a.smsSent ? 'yes' + (a.smsSid ? ' (' + a.smsSid + ')' : '') : 'no' + (a.smsError ? ' — ' + a.smsError : '')}</div></div>`
+  ).join('') || '<p class="muted">No alerts — all quiet.</p>';
+  const c = await (await fetch('/api/checkins')).json();
+  document.getElementById('checkins').innerHTML = c.length ? '<table><tr><th>When</th><th>Caller</th><th>Mood</th><th>Notes</th></tr>' +
+    c.slice(0, 10).map(x => `<tr><td>${new Date(x.at).toLocaleString()}</td><td>${x.caller}</td><td>${x.mood || '—'}</td><td>${x.notes || ''}${x.symptoms ? ' · ' + x.symptoms : ''}</td></tr>`).join('') + '</table>'
+    : '<p class="muted">No check-ins yet.</p>';
+  const cb = await (await fetch('/api/callbacks')).json();
+  document.getElementById('callbacks').innerHTML = cb.length ? '<table><tr><th>Booked</th><th>Caller</th><th>When</th><th>Reason</th></tr>' +
+    cb.slice(0, 10).map(x => `<tr><td>${new Date(x.at).toLocaleString()}</td><td>${x.caller}</td><td>${x.scheduledFor || '—'}</td><td>${x.reason || ''}</td></tr>`).join('') + '</table>'
+    : '<p class="muted">No callbacks booked.</p>';
+}
+load();
+setInterval(load, 15000);
+</script>
+</body>
+</html>

@@ -160,3 +160,18 @@ CALL_TOKEN=...                      # protects POST /call
   (twilio.com/docs/voice/conversationrelay/websocket-messages) + community
   references (twilio-samples, OpenAI Twilio skill).
 - [builder fills in: mock-relay tests, dates, results]
+- 5 Des 2026 ~22:40 WIB: IMPLEMENTASI SELESAI (atas persetujuan eksplisit Zulfan, tap 22:33 WIB).
+  `npm install` OK (52 paket, Node v24.22.1). File baru: `server.js` (HTTP + WS
+  relay, TwiML, POST /call, API + dashboard), `lib/store.js` (JSON store),
+  `lib/llm.js` (OpenAI-compatible SSE streaming + fallback 429/5xx + stub
+  test), `lib/tools.js` (5 tools + SMS escalation), `lib/agent.js` (system
+  prompt + TOOL-line streaming + emergency safety net + dedupe alert ganda),
+  `public/dashboard.html`, `test/mock-relay.js`, `test/server.test.js`,
+  `scripts/demo-call.js`. **Test: 8/8 PASS** (store, stub, tools, /health +
+  TwiML, check-in turn, "I fell" HIGH alert + SMS-not-sent tanpa Twilio,
+  DTMF 1, med log). **Demo script: transcript 6 giliran jalan penuh,
+  tepat 1 alert HIGH, 2 check-in, 1 med log.** Bug yang ditemukan +
+  diperbaiki: safety net + TOOL line LLM bisa dobel-alert → dedupe per turn.
+- Status: SIAP untuk integrasi live. Masih butuh Zulfan: akun Twilio trial,
+  kode promo $25 (minta sebelum 23 Des), hosting wss:// + TLS, nomor
+  telepon, video demo (panggilan sungguhan).
